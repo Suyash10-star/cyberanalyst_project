@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SSH Guardian | Authentication Monitoring</title>
+<style>
+:root{--bg:#0b1220;--panel:#121d30;--panel2:#17243a;--line:#263650;--text:#e8eef8;--muted:#9aabc2;--cyan:#52d6e8;--green:#45d49a;--yellow:#f5c451;--red:#ff6b75}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#172c46 0,#0b1220 42%);color:var(--text);font:15px/1.5 "Segoe UI",Arial,sans-serif}
+.wrap{max-width:1180px;margin:auto;padding:28px 20px 50px}.top{display:flex;justify-content:space-between;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:24px}
+.brand{display:flex;gap:13px;align-items:center}.logo{width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#39c6d8,#2367a5);display:grid;place-items:center;font-size:25px;box-shadow:0 8px 25px #1b94b455}
+h1{font-size:25px;margin:0;letter-spacing:.2px}.sub{color:var(--muted);margin:3px 0 0}.pill{border:1px solid #2e795f;color:#8ce9bd;background:#123528;padding:7px 12px;border-radius:30px;font-size:12px;font-weight:700}
+.hero{background:linear-gradient(115deg,#172b43,#132137);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:18px;display:flex;justify-content:space-between;gap:20px;align-items:center;flex-wrap:wrap}
+.hero h2{margin:0 0 5px;font-size:20px}.hero p{margin:0;color:var(--muted);max-width:700px}.hero strong{color:var(--cyan)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:16px 0}.card,.panel{background:linear-gradient(160deg,#142239,#101a2b);border:1px solid var(--line);border-radius:16px}
+.card{padding:17px}.card .label{color:var(--muted);font-size:13px}.metric{font-size:30px;font-weight:750;margin:5px 0 0}.metric.red{color:var(--red)}.metric.yellow{color:var(--yellow)}.metric.green{color:var(--green)}.metric.cyan{color:var(--cyan)}
+.panel{padding:18px;margin-top:16px}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}h3{font-size:16px;margin:0}.muted{color:var(--muted);font-size:13px}
+.actions{display:flex;gap:9px;flex-wrap:wrap}button,.file-label{border:1px solid #36516e;background:#1b304b;color:var(--text);padding:9px 13px;border-radius:9px;cursor:pointer;font-weight:650;font-size:13px}
+button:hover,.file-label:hover{filter:brightness(1.2)}button.primary{background:#126b83;border-color:#238da5}button.danger{background:#542630;border-color:#8e3c4c}button.ghost{background:#142238}
+input[type=file]{display:none}input[type=number],input[type=text]{background:#0c1727;border:1px solid #344861;color:var(--text);padding:9px;border-radius:8px;width:100%}
+.settings{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid #26364d;font-size:13px}th{color:#9fb2ca;font-weight:650;background:#142239}td{color:#dce6f4}.tag{padding:4px 8px;border-radius:20px;font-size:11px;font-weight:750;display:inline-block}.high{background:#4a202a;color:#ff9aa1}.watch{background:#49391c;color:#ffd77b}.low{background:#173d32;color:#8de8bd}.event-fail{color:#ff9aa1}.event-success{color:#8de8bd}
+.empty{text-align:center;color:var(--muted);padding:28px}.notice{padding:12px 14px;border-radius:10px;background:#352b18;border:1px solid #685126;color:#f5d995;font-size:13px;margin-top:14px}
+.footer{text-align:center;color:#72859e;font-size:12px;margin-top:24px}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.settings{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.grid{grid-template-columns:1fr 1fr}.metric{font-size:25px}.wrap{padding:18px 12px 35px}.settings{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><div class="logo">🛡</div><div><h1>SSH Guardian</h1><p class="sub">Authentication-Failure Monitoring &amp; Response Dashboard</p></div></div>
+    <div class="pill">● LOCAL DEMO DASHBOARD</div>
+  </header>
+
+  <section class="hero">
+    <div><h2>Monitor SSH activity. Spot suspicious behaviour.</h2><p>Review failed and successful SSH authentication events, identify repeated attempts from an IP address, and generate a basic response recommendation. <strong>Runs locally in your browser.</strong></p></div>
+    <div class="actions"><button class="primary" id="demoBtn">▶ Load demo data</button><label class="file-label" for="logFile">＋ Upload auth.log</label><input id="logFile" type="file" accept=".log,.txt"></div>
+  </section>
+
+  <section class="grid">
+    <div class="card"><div class="label">Total events</div><div class="metric cyan" id="total">0</div></div>
+    <div class="card"><div class="label">Failed logins</div><div class="metric red" id="failed">0</div></div>
+    <div class="card"><div class="label">Successful logins</div><div class="metric green" id="success">0</div></div>
+    <div class="card"><div class="label">Suspicious IPs</div><div class="metric yellow" id="suspicious">0</div></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><div><h3>Detection settings</h3><div class="muted">Change the threshold used to classify repeated failures.</div></div></div>
+    <div class="settings">
+      <div class="field"><label for="threshold">High-risk threshold (failures per IP)</label><input id="threshold" type="number" min="2" max="100" value="5"></div>
+      <div class="field"><label for="watch">Watch threshold (failures per IP)</label><input id="watch" type="number" min="1" max="99" value="3"></div>
+      <div class="field"><label for="allowlist">Trusted IPs (comma-separated)</label><input id="allowlist" type="text" value="127.0.0.1, ::1"></div>
+    </div>
+    <div class="actions" style="margin-top:13px"><button class="primary" id="applyBtn">Apply settings</button><button class="ghost" id="clearBtn">Clear events</button><button class="ghost" id="exportBtn">Export CSV</button></div>
+    <div class="notice">Safety note: This HTML-only version analyses uploaded log text or sample data. It cannot read your computer's live SSH log, run Linux firewall commands, or block an IP. Use the Python/Linux backend for live monitoring and enforcement.</div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><div><h3>IP risk overview</h3><div class="muted">Risk is calculated from failed-login counts in the loaded data.</div></div></div>
+    <div class="table-wrap"><table><thead><tr><th>IP address</th><th>Failed attempts</th><th>Risk level</th><th>Suggested response</th></tr></thead><tbody id="ipRows"><tr><td colspan="4" class="empty">Load demo data or upload an SSH authentication log.</td></tr></tbody></table></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><div><h3>Authentication event log</h3><div class="muted">Parsed entries from the current demo or uploaded file.</div></div><div class="actions"><button class="ghost" id="allFilter">All</button><button class="ghost" id="failFilter">Failures</button><button class="ghost" id="successFilter">Successes</button></div></div>
+    <div class="table-wrap"><table><thead><tr><th>Log entry</th><th>Event</th><th>IP address</th><th>Username</th></tr></thead><tbody id="eventRows"><tr><td colspan="4" class="empty">No events loaded yet.</td></tr></tbody></table></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><div><h3>Response guidance</h3><div class="muted">Suggested defensive actions based on the current analysis.</div></div></div>
+    <div id="responseText" class="muted">No suspicious activity detected yet. Load data to generate response guidance.</div>
+  </section>
+  <div class="footer">SSH Guardian · Academic cybersecurity project · Suyash Rajput · ECE · Roll No. 2500320310132</div>
+</div>
+<script>
+let events=[], currentFilter="all", watchThreshold=3, highThreshold=5, trusted=new Set(["127.0.0.1","::1"]);
+const samples=[
+"Dec 14 10:01:12 lab sshd[1201]: Failed password for invalid user admin from 203.0.113.45 port 52201 ssh2",
+"Dec 14 10:01:18 lab sshd[1202]: Failed password for root from 203.0.113.45 port 52208 ssh2",
+"Dec 14 10:01:25 lab sshd[1203]: Failed password for test from 203.0.113.45 port 52212 ssh2",
+"Dec 14 10:01:31 lab sshd[1204]: Failed password for root from 203.0.113.45 port 52218 ssh2",
+"Dec 14 10:01:39 lab sshd[1205]: Failed password for admin from 203.0.113.45 port 52222 ssh2",
+"Dec 14 10:03:10 lab sshd[1301]: Failed password for guest from 198.51.100.78 port 41001 ssh2",
+"Dec 14 10:03:22 lab sshd[1302]: Failed password for guest from 198.51.100.78 port 41008 ssh2",
+"Dec 14 10:04:01 lab sshd[1401]: Accepted publickey for suyash from 10.10.1.15 port 60111 ssh2",
+"Dec 14 10:04:45 lab sshd[1402]: Failed password for root from 127.0.0.1 port 60120 ssh2"
+];
+function parseLine(line){
+ const failed=/Failed password for (?:invalid user )?(\S+) from ([0-9a-fA-F:.]+)/i.exec(line);
+ const invalid=/Invalid user (\S+) from ([0-9a-fA-F:.]+)/i.exec(line);
+ const success=/Accepted (?:password|publickey|keyboard-interactive\/pam) for (\S+) from ([0-9a-fA-F:.]+)/i.exec(line);
+ if(failed)return {raw:line,type:"Failure",user:failed[1],ip:failed[2]};
+ if(invalid)return {raw:line,type:"Failure",user:invalid[1],ip:invalid[2]};
+ if(success)return {raw:line,type:"Success",user:success[1],ip:success[2]};
+ return null;
+}
+function setData(lines){events=lines.map(parseLine).filter(Boolean);render();}
+function riskFor(ip,count){if(trusted.has(ip))return "Trusted";if(count>=highThreshold)return "High";if(count>=watchThreshold)return "Watch";return "Low";}
+function render(){
+ const fails=events.filter(e=>e.type==="Failure"),oks=events.filter(e=>e.type==="Success");
+ const counts={};fails.forEach(e=>counts[e.ip]=(counts[e.ip]||0)+1);
+ const suspicious=Object.keys(counts).filter(ip=>!trusted.has(ip)&&counts[ip]>=watchThreshold);
+ document.getElementById("total").textContent=events.length;
+ document.getElementById("failed").textContent=fails.length;
+ document.getElementById("success").textContent=oks.length;
+ document.getElementById("suspicious").textContent=suspicious.length;
+ const ipRows=document.getElementById("ipRows");
+ const ips=Object.keys(counts).sort((a,b)=>counts[b]-counts[a]);
+ ipRows.innerHTML=ips.length?ips.map(ip=>{
+  const r=riskFor(ip,counts[ip]);const cls=r.toLowerCase();
+  const action=r==="Trusted"?"No action; trusted address":r==="High"?"Investigate; consider temporary firewall block":r==="Watch"?"Review source and monitor closely":"Continue monitoring";
+  return `<tr><td>${esc(ip)}</td><td>${counts[ip]}</td><td><span class="tag ${cls}">${r}</span></td><td>${action}</td></tr>`;
+ }).join(""):'<tr><td colspan="4" class="empty">No failed-login IPs found.</td></tr>';
+ const filtered=events.filter(e=>currentFilter==="all"||(currentFilter==="fail"&&e.type==="Failure")||(currentFilter==="success"&&e.type==="Success")).slice().reverse();
+ document.getElementById("eventRows").innerHTML=filtered.length?filtered.map(e=>`<tr><td>${esc(e.raw)}</td><td class="${e.type==="Failure"?"event-fail":"event-success"}">${e.type}</td><td>${esc(e.ip)}</td><td>${esc(e.user)}</td></tr>`).join(""):'<tr><td colspan="4" class="empty">No matching events.</td></tr>';
+ const high=ips.filter(ip=>riskFor(ip,counts[ip])==="High"),watch=ips.filter(ip=>riskFor(ip,counts[ip])==="Watch");
+ let msg="No suspicious activity detected in the loaded entries.";
+ if(high.length)msg=`<b style="color:var(--red)">High risk:</b> ${high.map(esc).join(", ")} crossed the high-risk threshold. Verify whether the attempts are authorised, review account exposure, and consider blocking the source at the firewall after validating the IP and ensuring you cannot lock out legitimate administrators.`;
+ else if(watch.length)msg=`<b style="color:var(--yellow)">Watch:</b> ${watch.map(esc).join(", ")} reached the watch threshold. Continue monitoring and review authentication policy.`;
+ if(oks.length)msg+="<br><br><b style='color:var(--green)'>Successful logins:</b> Review unfamiliar successful logins and confirm that the account owner recognises the activity.";
+ document.getElementById("responseText").innerHTML=msg;
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+document.getElementById("demoBtn").onclick=()=>{currentFilter="all";setData(samples);};
+document.getElementById("logFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;const t=await f.text();setData(t.split(/\r?\n/));e.target.value="";};
+document.getElementById("applyBtn").onclick=()=>{
+ const w=Number(document.getElementById("watch").value),h=Number(document.getElementById("threshold").value);
+ if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<=w){alert("Enter valid thresholds: watch must be at least 1 and high-risk must be greater than watch.");return;}
+ watchThreshold=w;highThreshold=h;
+ trusted=new Set(document.getElementById("allowlist").value.split(",").map(x=>x.trim()).filter(Boolean));render();
+};
+document.getElementById("clearBtn").onclick=()=>{events=[];render();};
+document.getElementById("allFilter").onclick=()=>{currentFilter="all";render();};
+document.getElementById("failFilter").onclick=()=>{currentFilter="fail";render();};
+document.getElementById("successFilter").onclick=()=>{currentFilter="success";render();};
+document.getElementById("exportBtn").onclick=()=>{
+ if(!events.length){alert("No events to export.");return;}
+ const rows=[["Log entry","Event","IP address","Username"],...events.map(e=>[e.raw,e.type,e.ip,e.user])];
+ const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="ssh_guardian_events.csv";a.click();URL.revokeObjectURL(a.href);
+};
+</script>
+</body>
+</html>
